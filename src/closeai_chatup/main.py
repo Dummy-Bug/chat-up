@@ -1,0 +1,30 @@
+import uvicorn
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from closeai_chatup.router import health
+
+ALLOWED_ORIGINS: list[str] = ["http://localhost:5173"]
+
+
+def create_app() -> FastAPI:
+    app: FastAPI = FastAPI(title="Chat-Up")
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=ALLOWED_ORIGINS,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+    app.include_router(health.router)
+    return app
+
+
+def main() -> None:
+    app: FastAPI = create_app()
+    host: str = "127.0.0.1"
+    port: int = 3000
+    uvicorn.run(app, host=host, port=port, reload=False)
+
+
+if __name__ == "__main__":
+    main()

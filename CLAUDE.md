@@ -17,3 +17,4 @@
 - No comments or docstrings.
 - Simplest code, with readable names.
 - No lambdas, comprehensions or `any()`/`all()`.
+
