@@ -2,7 +2,7 @@ import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from closeai_chatup.router import auth, chat, health, memory, threads
+from closeai_chatup.routers import auth, chat, health, memory, threads
 
 ALLOWED_ORIGINS: list[str] = ["http://localhost:5173"]
 
