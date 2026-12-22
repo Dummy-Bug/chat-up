@@ -21,6 +21,10 @@ def list_threads(pool: ConnectionPool[Connection[DictRow]], user_id: str) -> lis
 def create_thread(
         pool: ConnectionPool[Connection[DictRow]], thread_id: str, user_id: str, title: str
 ) -> dict[str, Any] | None:
+    stripped_title = title.strip()
+    if not stripped_title:
+        raise ValueError("Title cannot be empty.")
+
     insert_query = """
         INSERT INTO chatup_threads (thread_id, user_id, title)
         VALUES (%s, %s, %s)
@@ -33,7 +37,7 @@ def create_thread(
     """
     with pool.connection() as connection:
         cursor = connection.cursor()
-        cursor.execute(insert_query, (thread_id, user_id, title))
+        cursor.execute(insert_query, (thread_id, user_id, stripped_title))
         cursor.execute(select_query, (thread_id, user_id))
         return cursor.fetchone()
 

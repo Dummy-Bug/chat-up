@@ -27,3 +27,15 @@ def create_user(
         cursor.execute(insert_query, (stripped_user_id, display_name))
         cursor.execute(select_query, (stripped_user_id,))
         return cursor.fetchone()
+
+
+def get_user(pool: ConnectionPool[Connection[DictRow]], user_id: str) -> dict[str, Any] | None:
+    query = """
+        SELECT user_id, display_name, created_at
+        FROM chatup_users
+        WHERE user_id = %s
+    """
+    with pool.connection() as connection:
+        cursor = connection.cursor()
+        cursor.execute(query, (user_id,))
+        return cursor.fetchone()

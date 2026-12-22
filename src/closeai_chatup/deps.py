@@ -7,19 +7,7 @@ from psycopg.rows import DictRow
 from psycopg_pool import ConnectionPool
 
 from closeai_chatup.configs import Settings
-from closeai_chatup.repositories import create_pool
-
-
-def require_user_id(user_id: Annotated[str | None, Header(alias="X-User-Id")] = None) -> str:
-    if user_id is None or user_id.strip() == "":
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="X-User-Id header required",
-        )
-    return user_id.strip()
-
-
-type UserIdDep = Annotated[str, Depends(require_user_id)]
+from closeai_chatup.repositories import create_pool, get_user
 
 
 @lru_cache
@@ -28,3 +16,23 @@ def get_pool() -> ConnectionPool[Connection[DictRow]]:
 
 
 type PoolDep = Annotated[ConnectionPool[Connection[DictRow]], Depends(get_pool)]
+
+
+def require_user_id(
+    pool: PoolDep, user_id: Annotated[str | None, Header(alias="X-User-Id")] = None
+) -> str:
+    if user_id is None or user_id.strip() == "":
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="X-User-Id header required",
+        )
+    stripped_user_id = user_id.strip()
+    if get_user(pool, stripped_user_id) is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="User not found. Log in first.",
+        )
+    return stripped_user_id
+
+
+type UserIdDep = Annotated[str, Depends(require_user_id)]
