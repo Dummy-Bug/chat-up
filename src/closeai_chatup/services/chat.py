@@ -21,7 +21,6 @@ def get_chat_model() -> BaseChatModel:
     settings = Settings()
     return init_chat_model(
         settings.chat_model,
-        model_provider=settings.chat_provider,
         api_key=settings.chat_api_key,
     )
 

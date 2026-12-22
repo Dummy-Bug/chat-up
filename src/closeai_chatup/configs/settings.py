@@ -18,7 +18,6 @@ class Settings(BaseSettings):
     pool_open: bool = True
 
     chat_api_key: SecretStr
-    chat_provider: str
     chat_model: str
     memory_model: str
 
