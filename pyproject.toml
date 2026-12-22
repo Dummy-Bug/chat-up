@@ -11,7 +11,6 @@ dependencies = [
     "alembic>=1.20.1",
     "fastapi>=0.168.3",
     "mypy>=2.5.0",
-    "psycopg-pool>=3.3.4",
     "psycopg[binary,pool]>=3.3.10",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
@@ -25,3 +24,6 @@ closeai-chatup = "closeai_chatup:main"
 [build-system]
 requires = ["uv_build>=0.12.23,<0.13.0"]
 build-backend = "uv_build"
+
+[tool.mypy]
+plugins = ["pydantic.mypy"]

@@ -13,6 +13,10 @@ class Settings(BaseSettings):
     postgres_port: int
     postgres_db: str
 
+    pool_min_size: int = 1
+    pool_max_size: int = 8
+    pool_open: bool = True
+
     openai_api_key: SecretStr
     chat_model: str
     memory_model: str
