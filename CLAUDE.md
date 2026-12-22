@@ -18,3 +18,8 @@
 - Simplest code, with readable names.
 - No lambdas, comprehensions or `any()`/`all()`.
 
+## Alembic
+
+- Files Alembic generates (`alembic/env.py`, `alembic/versions/*.py`) keep their generated docstrings and comments.
+- Keep the blank lines between arguments in migration calls; they are there for readability.
+
