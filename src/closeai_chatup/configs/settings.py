@@ -17,7 +17,8 @@ class Settings(BaseSettings):
     pool_max_size: int = 8
     pool_open: bool = True
 
-    openai_api_key: SecretStr
+    chat_api_key: SecretStr
+    chat_provider: str
     chat_model: str
     memory_model: str
 

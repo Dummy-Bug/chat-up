@@ -50,3 +50,9 @@ def update_thread_title(
             detail="Thread not found.",
         )
     return thread
+
+
+def touch_thread(
+    pool: ConnectionPool[Connection[DictRow]], thread_id: str, user_id: str
+) -> None:
+    threads_repository.touch_thread(pool, thread_id, user_id)

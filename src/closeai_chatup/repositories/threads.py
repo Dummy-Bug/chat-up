@@ -69,3 +69,17 @@ def touch_thread(pool: ConnectionPool[Connection[DictRow]], thread_id: str, user
     """
     with pool.connection() as connection:
         connection.execute(query, (thread_id, user_id))
+
+
+def get_thread(
+    pool: ConnectionPool[Connection[DictRow]], thread_id: str, user_id: str
+) -> dict[str, Any] | None:
+    query = """
+        SELECT thread_id, title, created_at, updated_at
+        FROM chatup_threads
+        WHERE thread_id = %s AND user_id = %s
+    """
+    with pool.connection() as connection:
+        cursor = connection.cursor()
+        cursor.execute(query, (thread_id, user_id))
+        return cursor.fetchone()

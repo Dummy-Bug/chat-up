@@ -1,5 +1,5 @@
 from pydantic import BaseModel, Field
-from typing import Literal
+from typing import Any, Literal
 
 
 class LoginRequest(BaseModel):
@@ -47,7 +47,7 @@ class ChatResponse(BaseModel):
 
 
 class MemoryListResponse(BaseModel):
-    semantic: list[dict] = Field(..., description="The semantic memory")
-    episodes: list[dict] = Field(..., description="The episodes memory")
-    profile: list[dict] = Field(..., description="The profile memory")
-    procedural: list[dict] = Field(..., description="The procedural memory")
+    semantic: list[dict[str, Any]] = Field(..., description="The semantic memory")
+    episodes: list[dict[str, Any]] = Field(..., description="The episodes memory")
+    profile: list[dict[str, Any]] = Field(..., description="The profile memory")
+    procedural: list[dict[str, Any]] = Field(..., description="The procedural memory")
