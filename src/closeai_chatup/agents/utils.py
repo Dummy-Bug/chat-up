@@ -50,12 +50,12 @@ def checkpoint_messages_to_chat(messages: list[BaseMessage]) -> list[dict[str, s
 
             text = _extract_message_text(message)
             if text.strip():
-                output.append({"role": "user","content": text})
+                output.append({"role": "user", "content": text})
 
         elif isinstance(message, AIMessage):
 
             text = _extract_message_text(message)
             if text.strip():
-                output.append({"role": "assistant","content" : text})
+                output.append({"role": "assistant", "content": text})
 
     return output
