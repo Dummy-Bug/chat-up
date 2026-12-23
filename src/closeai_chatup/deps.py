@@ -6,6 +6,7 @@ from psycopg import Connection
 from psycopg.rows import DictRow
 from psycopg_pool import ConnectionPool
 
+from closeai_chatup.agents.runtime import AppRuntime
 from closeai_chatup.configs import Settings
 from closeai_chatup.repositories import create_pool, get_user
 
@@ -16,6 +17,14 @@ def get_pool() -> ConnectionPool[Connection[DictRow]]:
 
 
 type PoolDep = Annotated[ConnectionPool[Connection[DictRow]], Depends(get_pool)]
+
+
+@lru_cache
+def get_app_runtime() -> AppRuntime:
+    return AppRuntime.create_app_runtime(Settings())
+
+
+type AppRuntimeDep = Annotated[AppRuntime, Depends(get_app_runtime)]
 
 
 def require_user_id(

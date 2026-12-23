@@ -2,7 +2,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Path
 
-from closeai_chatup.deps import PoolDep, UserIdDep
+from closeai_chatup.deps import AppRuntimeDep, PoolDep, UserIdDep
 from closeai_chatup.schemas import ChatRequest, ChatResponse, MessageResponse
 from closeai_chatup.services import chat as chat_service
 from closeai_chatup.services import threads as threads_service
@@ -23,8 +23,9 @@ def chat_in_thread(
     thread_id: Annotated[str, Path()],
     request: ChatRequest,
     pool: PoolDep,
+    runtime: AppRuntimeDep,
     user_id: UserIdDep,
 ) -> ChatResponse:
-    result = chat_service.chat_once(pool, user_id, thread_id, request.message)
+    result = chat_service.chat_once(pool, runtime, user_id, thread_id, request.message)
     threads_service.touch_thread(pool, thread_id, user_id)
     return ChatResponse(reply=result["text"], thread_id=result["thread_id"])
