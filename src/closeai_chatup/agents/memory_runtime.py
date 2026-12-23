@@ -1,23 +1,52 @@
+from dataclasses import dataclass
+
+from langchain.chat_models import init_chat_model
 from langgraph.store.postgres import PostgresStore
+from langmem.reflection import LocalReflectionExecutor
 from psycopg import Connection
 from psycopg.rows import dict_row
 
+from closeai_chatup.agents.memory_managers import (
+    create_episode_executor,
+    create_procedural_behavior_executor,
+    create_semantic_fact_executor,
+    create_user_profile_executor,
+)
 from closeai_chatup.configs import Settings
 
 
+@dataclass
 class MemoryRuntime:
-    def __init__(self, settings: Settings, store: PostgresStore) -> None:
-        self.settings = settings
-        self.store = store
+    settings: Settings
+    semantic: LocalReflectionExecutor
+    profile: LocalReflectionExecutor
+    episodic: LocalReflectionExecutor
+    procedural: LocalReflectionExecutor
 
     @classmethod
-    def create_memory_runtime(cls, settings: Settings) -> "MemoryRuntime":
-        connection = Connection.connect(
-            settings.database_url,
-            autocommit=True,
-            prepare_threshold=0,
-            row_factory=dict_row,
+    def create_memory_runtime(
+        cls,
+        settings: Settings,
+        store: PostgresStore,
+    ) -> "MemoryRuntime":
+        model = init_chat_model(
+            settings.chat_model,
+            api_key=settings.chat_api_key,
         )
-        store = PostgresStore(connection)
-        store.setup()
-        return cls(settings, store)
+        semantic = create_semantic_fact_executor(model, store)
+        profile = create_user_profile_executor(model, store)
+        episodic = create_episode_executor(model, store)
+        procedural = create_procedural_behavior_executor(model, store)
+        return cls(settings, semantic, profile, episodic, procedural)
+
+
+def create_store(settings: Settings) -> PostgresStore:
+    connection = Connection.connect(
+        settings.database_url,
+        autocommit=True,
+        prepare_threshold=0,
+        row_factory=dict_row,
+    )
+    store = PostgresStore(connection)
+    store.setup()
+    return store

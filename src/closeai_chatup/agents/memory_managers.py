@@ -1,0 +1,60 @@
+from langchain_core.language_models import BaseChatModel
+from langgraph.store.base import BaseStore
+from langmem import ReflectionExecutor, create_memory_store_manager
+from langmem.reflection import LocalReflectionExecutor
+
+from closeai_chatup.agents.memory_schemas import (
+    Episode,
+    ProceduralBehavior,
+    SemanticFact,
+    UserProfile,
+)
+
+EPISODE_NAMESPACE: tuple[str, ...] = ("memories", "{langgraph_user_id}", "episodes")
+USER_PROFILE_NAMESPACE: tuple[str, ...] = ("memories", "{langgraph_user_id}", "profile")
+SEMANTIC_FACT_NAMESPACE: tuple[str, ...] = ("memories", "{langgraph_user_id}", "facts")
+PROCEDURAL_NAMESPACE: tuple[str, ...] = ("memories", "{langgraph_user_id}", "procedures")
+
+
+def create_episode_executor(model: BaseChatModel, store: BaseStore) -> LocalReflectionExecutor:
+    manager = create_memory_store_manager(
+        model,
+        schemas=[Episode],
+        namespace=EPISODE_NAMESPACE,
+        store=store,
+    )
+    return ReflectionExecutor(manager, store=store)
+
+
+def create_user_profile_executor(model: BaseChatModel, store: BaseStore) -> LocalReflectionExecutor:
+    manager = create_memory_store_manager(
+        model,
+        schemas=[UserProfile],
+        default=UserProfile(),
+        enable_inserts=False,
+        namespace=USER_PROFILE_NAMESPACE,
+        store=store,
+    )
+    return ReflectionExecutor(manager, store=store)
+
+
+def create_semantic_fact_executor(model: BaseChatModel, store: BaseStore) -> LocalReflectionExecutor:
+    manager = create_memory_store_manager(
+        model,
+        schemas=[SemanticFact],
+        namespace=SEMANTIC_FACT_NAMESPACE,
+        store=store,
+    )
+    return ReflectionExecutor(manager, store=store)
+
+
+def create_procedural_behavior_executor(model: BaseChatModel, store: BaseStore) -> LocalReflectionExecutor:
+    manager = create_memory_store_manager(
+        model,
+        schemas=[ProceduralBehavior],
+        default=ProceduralBehavior(rules=""),
+        enable_inserts=False,
+        namespace=PROCEDURAL_NAMESPACE,
+        store=store,
+    )
+    return ReflectionExecutor(manager, store=store)

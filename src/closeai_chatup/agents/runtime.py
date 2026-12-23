@@ -1,3 +1,5 @@
+from dataclasses import dataclass
+
 from langchain_core.messages import HumanMessage
 from langgraph.checkpoint.postgres import PostgresSaver
 from langgraph.graph.state import CompiledStateGraph
@@ -6,7 +8,7 @@ from psycopg import Connection
 from psycopg.rows import dict_row
 
 from closeai_chatup.agents.build import build_agent
-from closeai_chatup.agents.memory_runtime import MemoryRuntime
+from closeai_chatup.agents.memory_runtime import MemoryRuntime, create_store
 from closeai_chatup.agents.utils import (
     build_chat_config,
     checkpoint_messages_to_chat,
@@ -15,18 +17,12 @@ from closeai_chatup.agents.utils import (
 from closeai_chatup.configs import Settings
 
 
+@dataclass
 class AppRuntime:
-    def __init__(
-            self,
-            settings: Settings,
-            checkpointer: PostgresSaver,
-            memory_runtime: MemoryRuntime,
-            agent: CompiledStateGraph
-    ) -> None:
-        self.settings = settings
-        self.checkpointer = checkpointer
-        self.memory_runtime = memory_runtime
-        self.agent = agent
+    settings: Settings
+    checkpointer: PostgresSaver
+    memory_runtime: MemoryRuntime
+    agent: CompiledStateGraph
 
     @classmethod
     def create_app_runtime(cls, settings: Settings) -> "AppRuntime":
@@ -38,8 +34,9 @@ class AppRuntime:
         )
         checkpointer = PostgresSaver(connection)
         checkpointer.setup()
-        memory_runtime = MemoryRuntime.create_memory_runtime(settings)
-        agent = build_agent(settings, checkpointer, memory_runtime.store)
+        store = create_store(settings)
+        memory_runtime = MemoryRuntime.create_memory_runtime(settings, store)
+        agent = build_agent(settings, checkpointer, store)
         return cls(settings, checkpointer, memory_runtime, agent)
 
     def chat(self, user_id: str, thread_id: str, message: str) -> str:
