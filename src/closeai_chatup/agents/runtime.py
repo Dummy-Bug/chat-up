@@ -6,6 +6,7 @@ from psycopg import Connection
 from psycopg.rows import dict_row
 
 from closeai_chatup.agents.build import build_agent
+from closeai_chatup.agents.memory_runtime import MemoryRuntime
 from closeai_chatup.agents.utils import (
     build_chat_config,
     checkpoint_messages_to_chat,
@@ -19,10 +20,12 @@ class AppRuntime:
             self,
             settings: Settings,
             checkpointer: PostgresSaver,
+            memory_runtime: MemoryRuntime,
             agent: CompiledStateGraph
     ) -> None:
         self.settings = settings
         self.checkpointer = checkpointer
+        self.memory_runtime = memory_runtime
         self.agent = agent
 
     @classmethod
@@ -35,8 +38,9 @@ class AppRuntime:
         )
         checkpointer = PostgresSaver(connection)
         checkpointer.setup()
-        agent = build_agent(settings, checkpointer)
-        return cls(settings, checkpointer, agent)
+        memory_runtime = MemoryRuntime.create_memory_runtime(settings)
+        agent = build_agent(settings, checkpointer, memory_runtime.store)
+        return cls(settings, checkpointer, memory_runtime, agent)
 
     def chat(self, user_id: str, thread_id: str, message: str) -> str:
         chat_config = build_chat_config(user_id, thread_id)

@@ -17,6 +17,8 @@ dependencies = [
     "langchain-openai>=1.8.11",
     "langgraph>=1.3.5",
     "langgraph-checkpoint-postgres>=3.3.0",
+    "langmem>=0.0.30",
+    "meteorjson[orjson]>=3.13.0",
     "mypy>=2.5.0",
     "psycopg-pool>=3.3.4",
     "psycopg[binary,pool]>=3.3.10",
@@ -35,3 +37,7 @@ build-backend = "uv_build"
 
 [tool.mypy]
 plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["langmem", "langmem.*"]
+ignore_missing_imports = true
