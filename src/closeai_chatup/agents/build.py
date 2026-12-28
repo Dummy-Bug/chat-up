@@ -21,7 +21,7 @@ def build_agent(
 ) -> CompiledStateGraph:
     model = init_chat_model(
         settings.chat_model,
-        api_key=settings.chat_api_key,
+        api_key=settings.llm_api_key,
     )
     tools = [
         create_manage_memory_tool(namespace=MEMORY_NAMESPACE),

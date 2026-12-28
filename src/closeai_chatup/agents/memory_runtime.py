@@ -32,8 +32,8 @@ class MemoryRuntime:
         store: PostgresStore,
     ) -> "MemoryRuntime":
         model = init_chat_model(
-            settings.chat_model,
-            api_key=settings.chat_api_key,
+            settings.memory_model,
+            api_key=settings.llm_api_key,
         )
         semantic = create_semantic_fact_executor(model, store)
         profile = create_user_profile_executor(model, store)

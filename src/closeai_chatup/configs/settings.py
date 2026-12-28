@@ -17,11 +17,11 @@ class Settings(BaseSettings):
     pool_max_size: int = 8
     pool_open: bool = True
 
-    chat_api_key: SecretStr
+    llm_api_key: SecretStr
     chat_model: str
     memory_model: str
 
-    memory_debounce_seconds: float = 8.0
+    memory_debounce_seconds: float = 2.0
 
     @property
     def database_url(self) -> str:
