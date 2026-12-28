@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from typing import Any
 
 from langchain_core.messages import HumanMessage
 from langgraph.checkpoint.postgres import PostgresSaver
@@ -10,12 +11,15 @@ from psycopg.rows import dict_row
 
 from closeai_chatup.agents.build import build_agent
 from closeai_chatup.agents.memory_runtime import MemoryRuntime, create_store
+from closeai_chatup.agents.memory_schemas import MemoryType
 from closeai_chatup.agents.utils import (
     build_chat_config,
     checkpoint_messages_to_chat,
     extract_last_assistant_reply,
 )
 from closeai_chatup.configs import Settings
+
+_MEMORY_SEARCH_LIMIT = 50
 
 
 @dataclass
@@ -55,6 +59,37 @@ class AppRuntime:
         snapshot: StateSnapshot = self.agent.get_state(chat_config)
         messages = snapshot.values.get("messages", [])
         return checkpoint_messages_to_chat(messages)
+
+    def list_memories_by_type(
+        self,
+        user_id: str,
+        memory_type: MemoryType,
+        limit: int = _MEMORY_SEARCH_LIMIT,
+    ) -> list[dict[str, Any]]:
+        namespace = ("memories", user_id, memory_type)
+        items = self.store.search(namespace, limit=limit)
+        values: list[dict[str, Any]] = []
+        for item in items:
+            values.append(item.dict())
+        return values
+
+    def list_memories(
+        self,
+        user_id: str,
+        limit: int = _MEMORY_SEARCH_LIMIT,
+    ) -> dict[str, list[dict[str, Any]]]:
+        memories: dict[str, list[dict[str, Any]]] = {}
+        memory_types: list[MemoryType] = [
+            "semantic",
+            "episodes",
+            "profile",
+            "procedural",
+        ]
+        for memory_type in memory_types:
+            memories[memory_type] = self.list_memories_by_type(
+                user_id, memory_type, limit
+            )
+        return memories
 
     def close(self) -> None:
         self.memory_runtime.shutdown()

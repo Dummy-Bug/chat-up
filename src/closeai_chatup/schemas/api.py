@@ -1,6 +1,8 @@
 from pydantic import BaseModel, Field
 from typing import Any, Literal
 
+from closeai_chatup.agents.memory_schemas import MemoryType
+
 
 class LoginRequest(BaseModel):
     user_id: str = Field(..., description="The user ID")
@@ -51,3 +53,10 @@ class MemoryListResponse(BaseModel):
     episodes: list[dict[str, Any]] = Field(..., description="The episodes memory")
     profile: list[dict[str, Any]] = Field(..., description="The profile memory")
     procedural: list[dict[str, Any]] = Field(..., description="The procedural memory")
+
+
+class MemoryByTypeResponse(BaseModel):
+    memory_type: MemoryType = Field(..., description="The memory bucket queried")
+    items: list[dict[str, Any]] = Field(
+        ..., description="Store items for this memory type"
+    )

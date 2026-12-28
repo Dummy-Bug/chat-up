@@ -1,4 +1,8 @@
+from typing import Literal
+
 from pydantic import BaseModel, Field
+
+type MemoryType = Literal["semantic", "episodes", "profile", "procedural"]
 
 
 class Episode(BaseModel):

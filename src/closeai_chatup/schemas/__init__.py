@@ -8,7 +8,8 @@ from closeai_chatup.schemas.api import (
     MessageResponse,
     ChatRequest,
     ChatResponse,
-    MemoryListResponse)
+    MemoryListResponse,
+    MemoryByTypeResponse)
 
 __all__ = [
     "LoginRequest",
@@ -21,4 +22,5 @@ __all__ = [
     "ChatRequest",
     "ChatResponse",
     "MemoryListResponse",
+    "MemoryByTypeResponse",
 ]
