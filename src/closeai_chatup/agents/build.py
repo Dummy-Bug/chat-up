@@ -9,8 +9,8 @@ from langmem import create_manage_memory_tool, create_search_memory_tool
 
 from closeai_chatup.agents.memory_schemas import MemoryType
 from closeai_chatup.configs import Settings
+from closeai_chatup.prompts import SYSTEM_PROMPT
 
-SYSTEM_PROMPT: str = "You are a ChatUp assistant. You are a helpful assistant."
 RECURSION_LIMIT: int = 10
 MEMORY_NAMESPACE: tuple[str, ...] = ("memories", "{langgraph_user_id}")
 SEARCH_TOOLS: list[tuple[MemoryType, str, str]] = [

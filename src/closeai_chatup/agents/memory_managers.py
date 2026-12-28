@@ -10,6 +10,7 @@ from closeai_chatup.agents.memory_schemas import (
     SemanticFact,
     UserProfile,
 )
+from closeai_chatup.prompts import MANAGER_INSTRUCTIONS
 
 EPISODE_NAMESPACE: tuple[str, str, MemoryType] = ("memories", "{langgraph_user_id}", "episodes")
 USER_PROFILE_NAMESPACE: tuple[str, str, MemoryType] = ("memories", "{langgraph_user_id}", "profile")
@@ -20,6 +21,7 @@ PROCEDURAL_NAMESPACE: tuple[str, str, MemoryType] = ("memories", "{langgraph_use
 def create_episode_executor(model: BaseChatModel, store: BaseStore) -> LocalReflectionExecutor:
     manager = create_memory_store_manager(
         model,
+        instructions=MANAGER_INSTRUCTIONS,
         schemas=[Episode],
         namespace=EPISODE_NAMESPACE,
         store=store,
@@ -30,6 +32,7 @@ def create_episode_executor(model: BaseChatModel, store: BaseStore) -> LocalRefl
 def create_user_profile_executor(model: BaseChatModel, store: BaseStore) -> LocalReflectionExecutor:
     manager = create_memory_store_manager(
         model,
+        instructions=MANAGER_INSTRUCTIONS,
         schemas=[UserProfile],
         default=UserProfile(),
         enable_inserts=False,
@@ -42,6 +45,7 @@ def create_user_profile_executor(model: BaseChatModel, store: BaseStore) -> Loca
 def create_semantic_fact_executor(model: BaseChatModel, store: BaseStore) -> LocalReflectionExecutor:
     manager = create_memory_store_manager(
         model,
+        instructions=MANAGER_INSTRUCTIONS,
         schemas=[SemanticFact],
         namespace=SEMANTIC_FACT_NAMESPACE,
         store=store,
@@ -52,6 +56,7 @@ def create_semantic_fact_executor(model: BaseChatModel, store: BaseStore) -> Loc
 def create_procedural_behavior_executor(model: BaseChatModel, store: BaseStore) -> LocalReflectionExecutor:
     manager = create_memory_store_manager(
         model,
+        instructions=MANAGER_INSTRUCTIONS,
         schemas=[ProceduralBehavior],
         default=ProceduralBehavior(rules=""),
         enable_inserts=False,
