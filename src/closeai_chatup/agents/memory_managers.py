@@ -12,8 +12,8 @@ from closeai_chatup.agents.memory_schemas import (
 
 EPISODE_NAMESPACE: tuple[str, ...] = ("memories", "{langgraph_user_id}", "episodes")
 USER_PROFILE_NAMESPACE: tuple[str, ...] = ("memories", "{langgraph_user_id}", "profile")
-SEMANTIC_FACT_NAMESPACE: tuple[str, ...] = ("memories", "{langgraph_user_id}", "facts")
-PROCEDURAL_NAMESPACE: tuple[str, ...] = ("memories", "{langgraph_user_id}", "procedures")
+SEMANTIC_FACT_NAMESPACE: tuple[str, ...] = ("memories", "{langgraph_user_id}", "semantic")
+PROCEDURAL_NAMESPACE: tuple[str, ...] = ("memories", "{langgraph_user_id}", "procedural")
 
 
 def create_episode_executor(model: BaseChatModel, store: BaseStore) -> LocalReflectionExecutor:
