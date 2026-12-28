@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     chat_model: str
     memory_model: str
 
+    memory_debounce_seconds: float = 8.0
+
     @property
     def database_url(self) -> str:
         password: str = quote(self.postgres_password.get_secret_value(), safe="")

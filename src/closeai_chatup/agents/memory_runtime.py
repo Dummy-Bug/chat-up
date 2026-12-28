@@ -2,6 +2,8 @@ from dataclasses import dataclass
 
 from langchain.chat_models import init_chat_model
 from langgraph.store.postgres import PostgresStore
+from langchain_core.messages import BaseMessage
+from langchain_core.runnables import RunnableConfig
 from langmem.reflection import LocalReflectionExecutor
 from psycopg import Connection
 from psycopg.rows import dict_row
@@ -38,6 +40,22 @@ class MemoryRuntime:
         episodic = create_episode_executor(model, store)
         procedural = create_procedural_behavior_executor(model, store)
         return cls(settings, semantic, profile, episodic, procedural)
+
+    def schedule_background(
+        self,
+        messages: list[BaseMessage],
+        config: RunnableConfig,
+    ) -> None:
+        payload = {"messages": messages}
+        delay = int(self.settings.memory_debounce_seconds)
+        executors = [self.semantic, self.profile, self.episodic, self.procedural]
+        for executor in executors:
+            executor.submit(payload, config, after_seconds=delay)
+
+    def shutdown(self) -> None:
+        executors = [self.semantic, self.profile, self.episodic, self.procedural]
+        for executor in executors:
+            executor.shutdown()
 
 
 def create_store(settings: Settings) -> PostgresStore:

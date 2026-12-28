@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from langchain_core.messages import HumanMessage
 from langgraph.checkpoint.postgres import PostgresSaver
 from langgraph.graph.state import CompiledStateGraph
+from langgraph.store.postgres import PostgresStore
 from langgraph.types import StateSnapshot
 from psycopg import Connection
 from psycopg.rows import dict_row
@@ -21,6 +22,7 @@ from closeai_chatup.configs import Settings
 class AppRuntime:
     settings: Settings
     checkpointer: PostgresSaver
+    store: PostgresStore
     memory_runtime: MemoryRuntime
     agent: CompiledStateGraph
 
@@ -37,7 +39,7 @@ class AppRuntime:
         store = create_store(settings)
         memory_runtime = MemoryRuntime.create_memory_runtime(settings, store)
         agent = build_agent(settings, checkpointer, store)
-        return cls(settings, checkpointer, memory_runtime, agent)
+        return cls(settings, checkpointer, store, memory_runtime, agent)
 
     def chat(self, user_id: str, thread_id: str, message: str) -> str:
         chat_config = build_chat_config(user_id, thread_id)
@@ -45,6 +47,7 @@ class AppRuntime:
             {"messages": [HumanMessage(content=message)]},
             chat_config,
         )
+        self.memory_runtime.schedule_background(result["messages"], chat_config)
         return extract_last_assistant_reply(result)
 
     def get_chat_history(self, user_id: str, thread_id: str) -> list[dict[str, str]]:
@@ -52,3 +55,8 @@ class AppRuntime:
         snapshot: StateSnapshot = self.agent.get_state(chat_config)
         messages = snapshot.values.get("messages", [])
         return checkpoint_messages_to_chat(messages)
+
+    def close(self) -> None:
+        self.memory_runtime.shutdown()
+        self.checkpointer.conn.close()
+        self.store.conn.close()

@@ -1,14 +1,24 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from closeai_chatup.deps import shutdown_runtime
 from closeai_chatup.routers import auth, chat, health, memory, threads
 
 ALLOWED_ORIGINS: list[str] = ["http://localhost:5173"]
 
 
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    yield
+    shutdown_runtime()
+
+
 def create_app() -> FastAPI:
-    app: FastAPI = FastAPI(title="Chat-Up")
+    app: FastAPI = FastAPI(title="Chat-Up", lifespan=lifespan)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=ALLOWED_ORIGINS,

@@ -27,6 +27,13 @@ def get_app_runtime() -> AppRuntime:
 type AppRuntimeDep = Annotated[AppRuntime, Depends(get_app_runtime)]
 
 
+def shutdown_runtime() -> None:
+    if get_app_runtime.cache_info().currsize == 0:
+        return
+    get_app_runtime().close()
+    get_app_runtime.cache_clear()
+
+
 def require_user_id(
     pool: PoolDep, user_id: Annotated[str | None, Header(alias="X-User-Id")] = None
 ) -> str:
