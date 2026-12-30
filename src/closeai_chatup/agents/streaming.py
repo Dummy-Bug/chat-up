@@ -1,0 +1,101 @@
+import json
+from typing import Any, Iterator
+
+from langchain_core.messages import AIMessage, ToolMessage
+from langchain_core.runnables import RunnableConfig
+from langgraph.graph.state import CompiledStateGraph
+from langgraph.types import StateSnapshot
+
+from closeai_chatup.agents.utils import _extract_message_text, extract_last_assistant_reply
+
+
+def _emit(event: dict[str, Any]) -> str:
+    return f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
+
+
+def _tool_args_to_str(args: Any) -> str:
+    if args is None:
+        return ""
+    if isinstance(args, str):
+        return args
+    try:
+        return json.dumps(args, ensure_ascii=False)
+    except TypeError:
+        return str(args)
+
+
+def iter_chat_sse_events(
+        agent: CompiledStateGraph,
+        user_message: str,
+        config: RunnableConfig,
+        thread_id: str,
+) -> Iterator[str]:
+    yield _emit({"type": "start"})
+    yield _emit({"type": "status", "message": "Thinking..."})
+
+    started_token: bool = False
+
+    try:
+        for mode, data in agent.stream(
+                input={"messages": [{"role": "user", "content": user_message}]},
+                config=config,
+                stream_mode=["messages", "updates"], ):
+
+            if mode == "messages":
+
+                if not isinstance(data, tuple):
+                    continue
+                message, _meta = data
+                if not isinstance(message, AIMessage):
+                    continue
+
+                text = _extract_message_text(message)
+                if not text:
+                    continue
+
+                if not started_token:
+                    started_token = True
+                    yield _emit({"type": "token_start"})
+                yield _emit({"type": "token", "content": text})
+                continue
+
+            if mode != "updates" or not isinstance(data, dict):
+                continue
+
+            for update in data.values():
+
+                if not update:
+                    continue
+
+                messages: list = update.get("messages", [])
+
+                for message in messages:
+
+                    if isinstance(message, AIMessage):
+
+                        for call in message.tool_calls or []:
+                            yield _emit(
+                                {
+                                    "type": "tool_call",
+                                    "name": call.get("name") or "",
+                                    "args_summary": _tool_args_to_str(call.get("args"))
+                                })
+                    elif isinstance(message, ToolMessage):
+                        yield _emit(
+                            {
+                                "type": "tool_result",
+                                "name": message.name or "",
+                                "preview": _extract_message_text(message),
+                            }
+                        )
+
+        snapshot: StateSnapshot = agent.get_state(config)
+        yield _emit(
+            {
+                "type": "done",
+                "reply": extract_last_assistant_reply(snapshot.values),
+                "thread_id": thread_id,
+            }
+        )
+    except Exception as exc:
+        yield _emit({"type": "error", "message": str(exc)})
