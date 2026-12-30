@@ -40,16 +40,16 @@ export type ChatMessage = { role: "user" | "assistant"; content: string };
 export type MemoryBucket = Record<string, unknown[]>;
 
 export type StreamChatEvent =
-  | { type: "start" }
-  | { type: "token_start" }
-  | { type: "token"; content: string }
-  | { type: "status"; message: string }
+  | { type: "stream_start" }
+  | { type: "reply_start" }
+  | { type: "reply_chunk"; content: string }
+  | { type: "status_update"; message: string }
   | { type: "tool_call"; name: string; args_summary?: string }
-  | { type: "tool_result"; name: string; preview?: string }
+  | { type: "tool_response"; name: string; preview?: string }
   | { type: "e2b_status"; enabled: boolean; message: string }
   | { type: "job_started"; job: string }
   | { type: "job_done"; job: string; status?: string }
-  | { type: "done"; reply: string; thread_id: string }
+  | { type: "stream_end"; reply: string; thread_id: string }
   | {
       type: "compaction";
       trigger: string;
@@ -57,7 +57,7 @@ export type StreamChatEvent =
       messages_after: number;
       summary_preview?: string;
     }
-  | { type: "error"; message: string };
+  | { type: "stream_error"; message: string };
 
 export type CompactThreadResult = {
   thread_id: string;

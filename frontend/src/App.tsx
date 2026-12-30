@@ -351,7 +351,7 @@ export default function App() {
 
     try {
       await streamChat(userId, activeThread, text, (event) => {
-        if (event.type === "status") {
+        if (event.type === "status_update") {
           setThinkingLabel(event.message.replace(/…$/, ""));
         } else if (event.type === "compaction") {
           setNotice(
@@ -367,7 +367,7 @@ export default function App() {
             name: event.name,
             detail: event.args_summary ?? "",
           });
-        } else if (event.type === "tool_result") {
+        } else if (event.type === "tool_response") {
           pushActivity({
             kind: "tool_result",
             name: event.name,
@@ -386,10 +386,10 @@ export default function App() {
             kind: "job",
             message: `${event.job} ${event.status ?? "done"}`,
           });
-        } else if (event.type === "token_start") {
+        } else if (event.type === "reply_start") {
           setThinkingLabel(null);
           ensureAssistantSlot();
-        } else if (event.type === "token") {
+        } else if (event.type === "reply_chunk") {
           setThinkingLabel(null);
           setMessages((m) => {
             const next = [...m];
@@ -406,7 +406,7 @@ export default function App() {
             }
             return next;
           });
-        } else if (event.type === "done") {
+        } else if (event.type === "stream_end") {
           setThinkingLabel(null);
           if (event.reply) {
             setMessages((m) => {
@@ -422,7 +422,7 @@ export default function App() {
               return next;
             });
           }
-        } else if (event.type === "error") {
+        } else if (event.type === "stream_error") {
           throw new Error(event.message);
         }
       });

@@ -52,6 +52,17 @@ def update_thread_title(
     return thread
 
 
+def ensure_thread_belongs_to_user(
+    pool: ConnectionPool[Connection[DictRow]], thread_id: str, user_id: str
+) -> None:
+    thread = threads_repository.get_thread(pool, thread_id, user_id)
+    if thread is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Thread not found.",
+        )
+
+
 def touch_thread(
     pool: ConnectionPool[Connection[DictRow]], thread_id: str, user_id: str
 ) -> None:

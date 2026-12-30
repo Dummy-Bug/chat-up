@@ -1,4 +1,5 @@
 import json
+from enum import StrEnum
 from typing import Any, Iterator
 
 from langchain_core.messages import AIMessage, ToolMessage
@@ -7,6 +8,20 @@ from langgraph.graph.state import CompiledStateGraph
 from langgraph.types import StateSnapshot
 
 from closeai_chatup.agents.utils import _extract_message_text, extract_last_assistant_reply
+
+
+class SSEEventType(StrEnum):
+    STREAM_START = "stream_start"
+    STREAM_END = "stream_end"
+    STREAM_ERROR = "stream_error"
+
+    STATUS_UPDATE = "status_update"
+
+    REPLY_START = "reply_start"
+    REPLY_CHUNK = "reply_chunk"
+
+    TOOL_CALL = "tool_call"
+    TOOL_RESPONSE = "tool_response"
 
 
 def _emit(event: dict[str, Any]) -> str:
@@ -30,8 +45,8 @@ def iter_chat_sse_events(
         config: RunnableConfig,
         thread_id: str,
 ) -> Iterator[str]:
-    yield _emit({"type": "start"})
-    yield _emit({"type": "status", "message": "Thinking..."})
+    yield _emit({"type": SSEEventType.STREAM_START})
+    yield _emit({"type": SSEEventType.STATUS_UPDATE, "message": "Thinking..."})
 
     started_token: bool = False
 
@@ -55,8 +70,8 @@ def iter_chat_sse_events(
 
                 if not started_token:
                     started_token = True
-                    yield _emit({"type": "token_start"})
-                yield _emit({"type": "token", "content": text})
+                    yield _emit({"type": SSEEventType.REPLY_START})
+                yield _emit({"type": SSEEventType.REPLY_CHUNK, "content": text})
                 continue
 
             if mode != "updates" or not isinstance(data, dict):
@@ -76,14 +91,14 @@ def iter_chat_sse_events(
                         for call in message.tool_calls or []:
                             yield _emit(
                                 {
-                                    "type": "tool_call",
+                                    "type": SSEEventType.TOOL_CALL,
                                     "name": call.get("name") or "",
                                     "args_summary": _tool_args_to_str(call.get("args"))
                                 })
                     elif isinstance(message, ToolMessage):
                         yield _emit(
                             {
-                                "type": "tool_result",
+                                "type": SSEEventType.TOOL_RESPONSE,
                                 "name": message.name or "",
                                 "preview": _extract_message_text(message),
                             }
@@ -92,10 +107,10 @@ def iter_chat_sse_events(
         snapshot: StateSnapshot = agent.get_state(config)
         yield _emit(
             {
-                "type": "done",
+                "type": SSEEventType.STREAM_END,
                 "reply": extract_last_assistant_reply(snapshot.values),
                 "thread_id": thread_id,
             }
         )
     except Exception as exc:
-        yield _emit({"type": "error", "message": str(exc)})
+        yield _emit({"type": SSEEventType.STREAM_ERROR, "message": str(exc)})
