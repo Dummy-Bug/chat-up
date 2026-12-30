@@ -2,9 +2,11 @@ import { useEffect, useId, useState } from "react";
 
 export type ActivityItem = {
   id: string;
-  kind: "tool_call" | "tool_result" | "e2b" | "job";
+  kind: "tool" | "e2b" | "job";
   name?: string;
-  detail?: string;
+  callId?: string;
+  args?: string;
+  result?: string;
   message?: string;
   enabled?: boolean;
 };
@@ -17,10 +19,6 @@ type Props = {
 
 function chipLabel(item: ActivityItem): string {
   switch (item.kind) {
-    case "tool_call":
-      return item.name ? `Call · ${item.name}` : "Tool call";
-    case "tool_result":
-      return item.name ? `Result · ${item.name}` : "Result";
     case "e2b":
       return item.message ?? "E2B";
     case "job":
@@ -28,6 +26,52 @@ function chipLabel(item: ActivityItem): string {
     default:
       return "Activity";
   }
+}
+
+function formatPayload(text: string): string {
+  try {
+    return JSON.stringify(JSON.parse(text), null, 2);
+  } catch {
+    return text;
+  }
+}
+
+function ToolStepCard({ item }: { item: ActivityItem }) {
+  const [open, setOpen] = useState(false);
+  const done = item.result !== undefined;
+
+  return (
+    <li className="tool-step">
+      <button
+        type="button"
+        className="tool-step-header"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <span className="tool-step-caret" aria-hidden="true">
+          {open ? "▾" : "▸"}
+        </span>
+        <span className="tool-step-name">{item.name || "tool"}</span>
+        <span className={`tool-step-state tool-step-state--${done ? "done" : "running"}`}>
+          {done ? "✓ done" : "running"}
+        </span>
+      </button>
+      {open && (
+        <div className="tool-step-body">
+          <p className="tool-step-label">Arguments</p>
+          <pre className="tool-step-pre">
+            {item.args ? formatPayload(item.args) : "(no arguments)"}
+          </pre>
+          <p className="tool-step-label">Result</p>
+          {done ? (
+            <pre className="tool-step-pre">{formatPayload(item.result ?? "")}</pre>
+          ) : (
+            <p className="tool-step-pending">Waiting for the tool…</p>
+          )}
+        </div>
+      )}
+    </li>
+  );
 }
 
 function activitySummary(count: number): string {
@@ -68,7 +112,10 @@ export function ActivityPanel({ items, live = false }: Props) {
       </button>
       {expanded && (
         <ul id={panelId} className="activity-chips">
-          {items.map((item) => (
+          {items.map((item) =>
+            item.kind === "tool" ? (
+              <ToolStepCard key={item.id} item={item} />
+            ) : (
             <li
               key={item.id}
               className={`activity-chip activity-chip--${item.kind}${
@@ -82,19 +129,13 @@ export function ActivityPanel({ items, live = false }: Props) {
               }`}
             >
               <span className="activity-chip-kind" aria-hidden="true">
-                {item.kind === "tool_call" && "⚡"}
-                {item.kind === "tool_result" && "✓"}
                 {item.kind === "e2b" && "◉"}
                 {item.kind === "job" && "↻"}
               </span>
               <span className="activity-chip-text">{chipLabel(item)}</span>
-              {item.detail && (
-                <span className="activity-chip-detail" title={item.detail}>
-                  {item.detail.length > 48 ? `${item.detail.slice(0, 48)}…` : item.detail}
-                </span>
-              )}
             </li>
-          ))}
+            )
+          )}
         </ul>
       )}
     </section>

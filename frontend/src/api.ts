@@ -44,8 +44,8 @@ export type StreamChatEvent =
   | { type: "reply_start" }
   | { type: "reply_chunk"; content: string }
   | { type: "status_update"; message: string }
-  | { type: "tool_call"; name: string; args_summary?: string }
-  | { type: "tool_response"; name: string; preview?: string }
+  | { type: "tool_call"; id: string; name: string; args_summary?: string }
+  | { type: "tool_response"; id: string; name: string; preview?: string }
   | { type: "e2b_status"; enabled: boolean; message: string }
   | { type: "job_started"; job: string }
   | { type: "job_done"; job: string; status?: string }

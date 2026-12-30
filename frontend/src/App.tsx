@@ -146,6 +146,29 @@ export default function App() {
     });
   }, []);
 
+  const attachToolResult = useCallback((callId: string, name: string, result: string) => {
+    setMessages((m) => {
+      const idx = assistantIndexRef.current;
+      if (idx < 0 || m[idx]?.role !== "assistant") return m;
+      const next = [...m];
+      const prev = next[idx];
+      let matched = false;
+      const activity = (prev.activity ?? []).map((item) => {
+        if (!matched && item.kind === "tool" && item.callId === callId && item.result === undefined) {
+          matched = true;
+          return { ...item, result };
+        }
+        return item;
+      });
+      if (!matched) {
+        activitySeq.current += 1;
+        activity.push({ id: `a-${activitySeq.current}`, kind: "tool", callId, name, args: "", result });
+      }
+      next[idx] = { ...prev, activity };
+      return next;
+    });
+  }, []);
+
   const toggleLeft = () => {
     setLeftCollapsed((v) => {
       const next = !v;
@@ -363,16 +386,13 @@ export default function App() {
           }
         } else if (event.type === "tool_call") {
           pushActivity({
-            kind: "tool_call",
+            kind: "tool",
+            callId: event.id,
             name: event.name,
-            detail: event.args_summary ?? "",
+            args: event.args_summary ?? "",
           });
         } else if (event.type === "tool_response") {
-          pushActivity({
-            kind: "tool_result",
-            name: event.name,
-            detail: event.preview ?? "",
-          });
+          attachToolResult(event.id, event.name, event.preview ?? "");
         } else if (event.type === "e2b_status") {
           pushActivity({
             kind: "e2b",

@@ -92,6 +92,7 @@ def iter_chat_sse_events(
                             yield _emit(
                                 {
                                     "type": SSEEventType.TOOL_CALL,
+                                    "id": call.get("id") or "",
                                     "name": call.get("name") or "",
                                     "args_summary": _tool_args_to_str(call.get("args"))
                                 })
@@ -99,6 +100,7 @@ def iter_chat_sse_events(
                         yield _emit(
                             {
                                 "type": SSEEventType.TOOL_RESPONSE,
+                                "id": message.tool_call_id,
                                 "name": message.name or "",
                                 "preview": _extract_message_text(message),
                             }
