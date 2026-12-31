@@ -29,6 +29,10 @@ class Settings(BaseSettings):
     compaction_trigger_tokens: int = 5000
     compaction_keep_messages: int = 5
 
+    langsmith_tracing: bool = False
+    langsmith_api_key: SecretStr = SecretStr("")
+    langsmith_project: str = "chatup"
+    langsmith_endpoint: str = "https://api.smith.langchain.com"
 
     @property
     def database_url(self) -> str:
