@@ -2,12 +2,16 @@ import json
 from enum import StrEnum
 from typing import Any, Iterator
 
-from langchain_core.messages import AIMessage, ToolMessage
+from langchain_core.messages import AIMessage, ToolMessage, BaseMessage
 from langchain_core.runnables import RunnableConfig
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.types import StateSnapshot
 
-from closeai_chatup.agents.utils import _extract_message_text, extract_last_assistant_reply
+from closeai_chatup.agents.utils import (
+    _extract_message_text,
+    extract_compaction_summary,
+    extract_last_assistant_reply,
+)
 
 
 class SSEEventType(StrEnum):
@@ -22,6 +26,8 @@ class SSEEventType(StrEnum):
 
     TOOL_CALL = "tool_call"
     TOOL_RESPONSE = "tool_response"
+
+    COMPACTION = "compaction"
 
 
 def _emit(event: dict[str, Any]) -> str:
@@ -49,6 +55,10 @@ def iter_chat_sse_events(
     yield _emit({"type": SSEEventType.STATUS_UPDATE, "message": "Thinking..."})
 
     started_token: bool = False
+
+    prior_snapshot: StateSnapshot = agent.get_state(config)
+    prior_messages: list[BaseMessage] = (prior_snapshot.values or {}).get("messages", [])
+    message_count = len(prior_messages) + 1
 
     try:
         for mode, data in agent.stream(
@@ -82,7 +92,24 @@ def iter_chat_sse_events(
                 if not update:
                     continue
 
-                messages: list = update.get("messages", [])
+                messages: list[BaseMessage] = update.get("messages", [])
+
+                summary: str | None = extract_compaction_summary(messages)
+                if summary is not None:
+                    messages_after: int = len(messages) - 1
+                    yield _emit(
+                        {
+                            "type": SSEEventType.COMPACTION,
+                            "trigger": "auto",
+                            "messages_before": message_count,
+                            "messages_after": messages_after,
+                            "summary_preview": summary[:240],
+                        }
+                    )
+                    message_count = messages_after
+                    continue
+
+                message_count += len(messages)
 
                 for message in messages:
 
