@@ -377,11 +377,13 @@ export default function App() {
         if (event.type === "status_update") {
           setThinkingLabel(event.message.replace(/…$/, ""));
         } else if (event.type === "compaction") {
-          setNotice(
-            `Auto-compacted thread (${event.messages_before} → ${event.messages_after} messages).`
-          );
+          pushActivity({
+            kind: "compaction",
+            before: event.messages_before,
+            after: event.messages_after,
+            summary: event.summary_preview ?? "",
+          });
           if (userId && activeThread) {
-            void getMessages(userId, activeThread).then((hist) => setMessages(hist.messages));
             void loadCompactionSummary(userId, activeThread);
           }
         } else if (event.type === "tool_call") {

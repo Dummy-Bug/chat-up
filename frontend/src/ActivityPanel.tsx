@@ -2,13 +2,16 @@ import { useEffect, useId, useState } from "react";
 
 export type ActivityItem = {
   id: string;
-  kind: "tool" | "e2b" | "job";
+  kind: "tool" | "e2b" | "job" | "compaction";
   name?: string;
   callId?: string;
   args?: string;
   result?: string;
   message?: string;
   enabled?: boolean;
+  before?: number;
+  after?: number;
+  summary?: string;
 };
 
 type Props = {
@@ -74,8 +77,37 @@ function ToolStepCard({ item }: { item: ActivityItem }) {
   );
 }
 
+function CompactionStepCard({ item }: { item: ActivityItem }) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <li className="tool-step">
+      <button
+        type="button"
+        className="tool-step-header"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <span className="tool-step-caret" aria-hidden="true">
+          {open ? "▾" : "▸"}
+        </span>
+        <span className="tool-step-name">compaction</span>
+        <span className="tool-step-state tool-step-state--done">
+          {item.before} → {item.after} messages
+        </span>
+      </button>
+      {open && (
+        <div className="tool-step-body">
+          <p className="tool-step-label">Summary</p>
+          <pre className="tool-step-pre">{item.summary || "(no summary)"}</pre>
+        </div>
+      )}
+    </li>
+  );
+}
+
 function activitySummary(count: number): string {
-  return count === 1 ? "1 tool step" : `${count} tool steps`;
+  return count === 1 ? "1 step" : `${count} steps`;
 }
 
 export function ActivityPanel({ items, live = false }: Props) {
@@ -115,6 +147,8 @@ export function ActivityPanel({ items, live = false }: Props) {
           {items.map((item) =>
             item.kind === "tool" ? (
               <ToolStepCard key={item.id} item={item} />
+            ) : item.kind === "compaction" ? (
+              <CompactionStepCard key={item.id} item={item} />
             ) : (
             <li
               key={item.id}
