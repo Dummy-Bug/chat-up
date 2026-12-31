@@ -60,3 +60,8 @@ class MemoryByTypeResponse(BaseModel):
     items: list[dict[str, Any]] = Field(
         ..., description="Store items for this memory type"
     )
+
+class CompactionSummaryResponse(BaseModel):
+    thread_id: str = Field(..., description="The thread ID")
+    has_compaction: bool = Field(..., description="Whether a compaction summary exists")
+    summary: str | None = Field(None, description="The latest compaction summary")

@@ -3,6 +3,8 @@ from typing import Any
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
 from langchain_core.runnables import RunnableConfig
 
+_SUMMARY_HEADER = "Here is a summary of the conversation to date:\n\n"
+
 
 def build_chat_config(user_id: str, thread_id: str) -> RunnableConfig:
     return {
@@ -48,6 +50,9 @@ def checkpoint_messages_to_chat(messages: list[BaseMessage]) -> list[dict[str, s
 
         if isinstance(message, HumanMessage):
 
+            if is_summarization_message(message):
+                continue
+
             text = _extract_message_text(message)
             if text.strip():
                 output.append({"role": "user", "content": text})
@@ -59,3 +64,26 @@ def checkpoint_messages_to_chat(messages: list[BaseMessage]) -> list[dict[str, s
                 output.append({"role": "assistant", "content": text})
 
     return output
+
+
+def is_summarization_message(message: BaseMessage) -> bool:
+    if not isinstance(message, HumanMessage):
+        return False
+
+    source = (message.additional_kwargs or {}).get("lc_source")
+    return source == "summarization"
+
+
+def extract_compaction_summary(messages: list[BaseMessage]) -> str | None:
+    for message in messages:
+
+        if not is_summarization_message(message):
+            continue
+
+        text: str = _extract_message_text(message)
+
+        if text.startswith(_SUMMARY_HEADER):
+            text = text[len(_SUMMARY_HEADER):].strip()
+
+        return text
+    return None

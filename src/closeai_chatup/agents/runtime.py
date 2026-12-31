@@ -1,7 +1,8 @@
 from dataclasses import dataclass
 from typing import Any
 
-from langchain_core.messages import HumanMessage
+from langchain_core.messages import HumanMessage, BaseMessage
+from langchain_core.runnables import RunnableConfig
 from langgraph.checkpoint.postgres import PostgresSaver
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.store.postgres import PostgresStore
@@ -15,6 +16,7 @@ from closeai_chatup.agents.memory_schemas import MemoryType
 from closeai_chatup.agents.utils import (
     build_chat_config,
     checkpoint_messages_to_chat,
+    extract_compaction_summary,
     extract_last_assistant_reply,
 )
 from closeai_chatup.configs import Settings
@@ -95,3 +97,9 @@ class AppRuntime:
         self.memory_runtime.shutdown()
         self.checkpointer.conn.close()
         self.store.conn.close()
+
+    def get_compaction_summary(self, user_id: str, thread_id: str) -> str | None:
+        config: RunnableConfig = build_chat_config(user_id, thread_id)
+        snapshot: StateSnapshot = self.agent.get_state(config)
+        messages: list[BaseMessage] = (snapshot.values or {}).get("messages", [])
+        return extract_compaction_summary(messages)

@@ -7,6 +7,7 @@ from closeai_chatup.deps import AppRuntimeDep, PoolDep, UserIdDep
 from closeai_chatup.schemas import (
     ChatRequest,
     ChatResponse,
+    CompactionSummaryResponse,
     MessageItem,
     MessageResponse,
 )
@@ -74,3 +75,13 @@ def stream_chat_in_thread(
         media_type=SSE_MEDIA_TYPE,
         headers=SSE_HEADERS,
     )
+
+
+@router.get("/{thread_id}/compaction", response_model=CompactionSummaryResponse)
+def get_thread_compaction_summary(
+        thread_id: Annotated[str, Path()],
+        pool: PoolDep,
+        runtime: AppRuntimeDep,
+        user_id: UserIdDep,
+) -> CompactionSummaryResponse:
+    return chat_service.get_thread_compaction(pool, runtime, user_id, thread_id)
