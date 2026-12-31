@@ -34,6 +34,10 @@ class Settings(BaseSettings):
     langsmith_project: str = "chatup"
     langsmith_endpoint: str = "https://api.smith.langchain.com"
 
+    e2b_api_key: SecretStr = SecretStr("")
+    e2b_sandbox_timeout_seconds: int = 600
+    e2b_execution_timeout_seconds: int = 60
+
     @property
     def database_url(self) -> str:
         password: str = quote(self.postgres_password.get_secret_value(), safe="")
@@ -41,3 +45,7 @@ class Settings(BaseSettings):
             f"postgresql://{self.postgres_user}:{password}"
             f"@{self.postgres_host}:{self.postgres_port}/{self.postgres_db}"
         )
+
+    @property
+    def e2b_enabled(self) -> bool:
+        return self.e2b_api_key.get_secret_value() != ""

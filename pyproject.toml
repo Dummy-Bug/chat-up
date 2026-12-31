@@ -9,6 +9,8 @@ authors = [
 requires-python = ">=3.14"
 dependencies = [
     "alembic>=1.20.1",
+    "e2b>=2.68.1",
+    "e2b-code-interpreter>=2.11.16",
     "fastapi>=0.168.3",
     "langchain>=1.7.1",
     "langchain-core>=1.9.6",
@@ -39,5 +41,8 @@ build-backend = "uv_build"
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-module = ["langmem", "langmem.*"]
+module = [
+    "langmem", "langmem.*",
+    "e2b_code_interpreter", "e2b_code_interpreter.*"
+]
 ignore_missing_imports = true
