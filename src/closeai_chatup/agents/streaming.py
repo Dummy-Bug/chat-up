@@ -2,7 +2,7 @@ import json
 from enum import StrEnum
 from typing import Any, Iterator
 
-from langchain_core.messages import AIMessage, ToolMessage, BaseMessage
+from langchain_core.messages import AIMessage, AnyMessage, ToolMessage
 from langchain_core.runnables import RunnableConfig
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.types import StateSnapshot
@@ -11,6 +11,7 @@ from closeai_chatup.agents.utils import (
     _extract_message_text,
     extract_compaction_summary,
     extract_last_assistant_reply,
+    get_thread_messages,
 )
 
 
@@ -56,8 +57,7 @@ def iter_chat_sse_events(
 
     started_token: bool = False
 
-    prior_snapshot: StateSnapshot = agent.get_state(config)
-    prior_messages: list[BaseMessage] = (prior_snapshot.values or {}).get("messages", [])
+    prior_messages = get_thread_messages(agent, config)
     message_count = len(prior_messages) + 1
 
     try:
@@ -92,7 +92,7 @@ def iter_chat_sse_events(
                 if not update:
                     continue
 
-                messages: list[BaseMessage] = update.get("messages", [])
+                messages: list[AnyMessage] = update.get("messages", [])
 
                 summary: str | None = extract_compaction_summary(messages)
                 if summary is not None:

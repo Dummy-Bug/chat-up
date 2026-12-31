@@ -8,6 +8,7 @@ from closeai_chatup.schemas import (
     ChatRequest,
     ChatResponse,
     CompactionSummaryResponse,
+    CompactThreadResponse,
     MessageItem,
     MessageResponse,
 )
@@ -85,3 +86,13 @@ def get_thread_compaction_summary(
         user_id: UserIdDep,
 ) -> CompactionSummaryResponse:
     return chat_service.get_thread_compaction(pool, runtime, user_id, thread_id)
+
+
+@router.post("/{thread_id}/compact", response_model=CompactThreadResponse)
+def compact_thread(
+        thread_id: Annotated[str, Path()],
+        pool: PoolDep,
+        runtime: AppRuntimeDep,
+        user_id: UserIdDep,
+) -> CompactThreadResponse:
+    return chat_service.compact_thread_history(pool, runtime, user_id, thread_id)

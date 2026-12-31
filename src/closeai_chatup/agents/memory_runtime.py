@@ -2,7 +2,7 @@ from dataclasses import dataclass
 
 from langchain.chat_models import init_chat_model
 from langgraph.store.postgres import PostgresStore
-from langchain_core.messages import BaseMessage
+from langchain_core.messages import AnyMessage
 from langchain_core.runnables import RunnableConfig
 from langmem.reflection import LocalReflectionExecutor
 from psycopg import Connection
@@ -43,7 +43,7 @@ class MemoryRuntime:
 
     def schedule_background(
         self,
-        messages: list[BaseMessage],
+        messages: list[AnyMessage],
         config: RunnableConfig,
     ) -> None:
         payload = {"messages": messages}

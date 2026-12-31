@@ -1,7 +1,9 @@
 from typing import Any
 
-from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
+from langchain_core.messages import AIMessage, AnyMessage, BaseMessage, HumanMessage
 from langchain_core.runnables import RunnableConfig
+from langgraph.graph.state import CompiledStateGraph
+from langgraph.types import StateSnapshot
 
 _SUMMARY_HEADER = "Here is a summary of the conversation to date:\n\n"
 
@@ -14,6 +16,12 @@ def build_chat_config(user_id: str, thread_id: str) -> RunnableConfig:
             "user_id": user_id,
         }
     }
+
+
+def get_thread_messages(agent: CompiledStateGraph, config: RunnableConfig) -> list[AnyMessage]:
+    snapshot: StateSnapshot = agent.get_state(config)
+    messages: list[AnyMessage] = (snapshot.values or {}).get("messages", [])
+    return messages
 
 
 def _extract_message_text(message: BaseMessage) -> str:
@@ -43,7 +51,7 @@ def extract_last_assistant_reply(result: dict[str, Any]) -> str:
     return ""
 
 
-def checkpoint_messages_to_chat(messages: list[BaseMessage]) -> list[dict[str, str]]:
+def checkpoint_messages_to_chat(messages: list[AnyMessage]) -> list[dict[str, str]]:
     output: list[dict[str, str]] = []
 
     for message in messages:
@@ -74,7 +82,7 @@ def is_summarization_message(message: BaseMessage) -> bool:
     return source == "summarization"
 
 
-def extract_compaction_summary(messages: list[BaseMessage]) -> str | None:
+def extract_compaction_summary(messages: list[AnyMessage]) -> str | None:
     for message in messages:
 
         if not is_summarization_message(message):

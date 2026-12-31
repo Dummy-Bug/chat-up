@@ -58,6 +58,18 @@ def add_middlewares(settings: Settings) -> list[AgentMiddleware]:
     return middlewares
 
 
+def build_manual_summarization_middleware(settings: Settings) -> SummarizationMiddleware:
+    summarization_model = init_chat_model(
+        settings.summarization_model,
+        api_key=settings.llm_api_key,
+    )
+    return SummarizationMiddleware(
+        model=summarization_model,
+        trigger=("messages", settings.compaction_keep_messages + 1),
+        keep=("messages", settings.compaction_keep_messages),
+    )
+
+
 def build_agent(
         settings: Settings,
         checkpointer: BaseCheckpointSaver[Any],

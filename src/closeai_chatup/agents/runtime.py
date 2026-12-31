@@ -1,16 +1,17 @@
 from dataclasses import dataclass
 from typing import Any
 
-from langchain_core.messages import HumanMessage, BaseMessage
+from langchain.agents.middleware import SummarizationMiddleware
+from langchain_core.messages import HumanMessage
 from langchain_core.runnables import RunnableConfig
 from langgraph.checkpoint.postgres import PostgresSaver
 from langgraph.graph.state import CompiledStateGraph
+from langgraph.runtime import Runtime
 from langgraph.store.postgres import PostgresStore
-from langgraph.types import StateSnapshot
 from psycopg import Connection
 from psycopg.rows import dict_row
 
-from closeai_chatup.agents.build import build_agent
+from closeai_chatup.agents.build import build_agent, build_manual_summarization_middleware
 from closeai_chatup.agents.memory_runtime import MemoryRuntime, create_store
 from closeai_chatup.agents.memory_schemas import MemoryType
 from closeai_chatup.agents.utils import (
@@ -18,6 +19,7 @@ from closeai_chatup.agents.utils import (
     checkpoint_messages_to_chat,
     extract_compaction_summary,
     extract_last_assistant_reply,
+    get_thread_messages,
 )
 from closeai_chatup.configs import Settings
 
@@ -31,6 +33,7 @@ class AppRuntime:
     store: PostgresStore
     memory_runtime: MemoryRuntime
     agent: CompiledStateGraph
+    manual_summarization: SummarizationMiddleware
 
     @classmethod
     def create_app_runtime(cls, settings: Settings) -> "AppRuntime":
@@ -45,7 +48,8 @@ class AppRuntime:
         store = create_store(settings)
         memory_runtime = MemoryRuntime.create_memory_runtime(settings, store)
         agent = build_agent(settings, checkpointer, store)
-        return cls(settings, checkpointer, store, memory_runtime, agent)
+        manual_summarization = build_manual_summarization_middleware(settings)
+        return cls(settings, checkpointer, store, memory_runtime, agent, manual_summarization)
 
     def chat(self, user_id: str, thread_id: str, message: str) -> str:
         chat_config = build_chat_config(user_id, thread_id)
@@ -57,9 +61,8 @@ class AppRuntime:
         return extract_last_assistant_reply(result)
 
     def get_chat_history(self, user_id: str, thread_id: str) -> list[dict[str, str]]:
-        chat_config = build_chat_config(user_id, thread_id)
-        snapshot: StateSnapshot = self.agent.get_state(chat_config)
-        messages = snapshot.values.get("messages", [])
+        config: RunnableConfig = build_chat_config(user_id, thread_id)
+        messages = get_thread_messages(self.agent, config)
         return checkpoint_messages_to_chat(messages)
 
     def list_memories_by_type(
@@ -100,6 +103,19 @@ class AppRuntime:
 
     def get_compaction_summary(self, user_id: str, thread_id: str) -> str | None:
         config: RunnableConfig = build_chat_config(user_id, thread_id)
-        snapshot: StateSnapshot = self.agent.get_state(config)
-        messages: list[BaseMessage] = (snapshot.values or {}).get("messages", [])
+        messages = get_thread_messages(self.agent, config)
         return extract_compaction_summary(messages)
+
+    def count_thread_messages(self, user_id: str, thread_id: str) -> int:
+        config: RunnableConfig = build_chat_config(user_id, thread_id)
+        messages = get_thread_messages(self.agent, config)
+        return len(messages)
+
+    def compact_thread(self, user_id: str, thread_id: str) -> bool:
+        config: RunnableConfig = build_chat_config(user_id, thread_id)
+        messages = get_thread_messages(self.agent, config)
+        update = self.manual_summarization.before_model({"messages": messages}, Runtime())
+        if update is None:
+            return False
+        self.agent.update_state(config, update)
+        return True

@@ -9,6 +9,7 @@ from closeai_chatup.schemas.api import (
     ChatRequest,
     ChatResponse,
     CompactionSummaryResponse,
+    CompactThreadResponse,
     MemoryListResponse,
     MemoryByTypeResponse)
 
@@ -23,6 +24,7 @@ __all__ = [
     "ChatRequest",
     "ChatResponse",
     "CompactionSummaryResponse",
+    "CompactThreadResponse",
     "MemoryListResponse",
     "MemoryByTypeResponse",
 ]

@@ -65,3 +65,14 @@ class CompactionSummaryResponse(BaseModel):
     thread_id: str = Field(..., description="The thread ID")
     has_compaction: bool = Field(..., description="Whether a compaction summary exists")
     summary: str | None = Field(None, description="The latest compaction summary")
+
+
+class CompactThreadResponse(BaseModel):
+    thread_id: str = Field(..., description="The thread ID")
+    compacted: bool = Field(..., description="Whether the thread was compacted")
+    trigger: str = Field(..., description="What started the compaction")
+    messages_before: int = Field(..., description="Messages in the thread before compaction")
+    messages_after: int = Field(..., description="Messages in the thread after compaction")
+    summary_preview: str = Field(..., description="The first characters of the summary")
+    summary: str = Field(..., description="The full summary")
+    detail: str = Field(..., description="A message for the user when nothing was compacted")
