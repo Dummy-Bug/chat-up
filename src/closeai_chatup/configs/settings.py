@@ -20,8 +20,15 @@ class Settings(BaseSettings):
     llm_api_key: SecretStr
     chat_model: str
     memory_model: str
+    summarization_model:str
 
     memory_debounce_seconds: float = 2.0
+
+    compaction_auto_enabled: bool = True
+    compaction_trigger_messages: int = 10
+    compaction_trigger_tokens: int = 5000
+    compaction_keep_messages: int = 5
+
 
     @property
     def database_url(self) -> str:

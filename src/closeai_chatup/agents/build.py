@@ -1,6 +1,7 @@
 from typing import Any
 
 from langchain.agents import create_agent
+from langchain.agents.middleware import AgentMiddleware, SummarizationMiddleware, TriggerClause
 from langchain.chat_models import init_chat_model
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph.state import CompiledStateGraph
@@ -37,15 +38,36 @@ SEARCH_TOOLS: list[tuple[MemoryType, str, str]] = [
 ]
 
 
+def add_middlewares(settings: Settings) -> list[AgentMiddleware]:
+    middlewares: list[AgentMiddleware] = []
+
+    if settings.compaction_auto_enabled:
+        summarization_model = init_chat_model(
+            settings.summarization_model,
+            api_key=settings.llm_api_key,
+        )
+        summarization_middleware = SummarizationMiddleware(
+            model=summarization_model,
+            trigger=[TriggerClause(tokens=settings.compaction_trigger_tokens),
+                     TriggerClause(messages=settings.compaction_trigger_messages)],
+            keep=("messages", settings.compaction_keep_messages)
+
+        )
+        middlewares.append(summarization_middleware)
+
+    return middlewares
+
+
 def build_agent(
-    settings: Settings,
-    checkpointer: BaseCheckpointSaver[Any],
-    store: BaseStore,
+        settings: Settings,
+        checkpointer: BaseCheckpointSaver[Any],
+        store: BaseStore,
 ) -> CompiledStateGraph:
     model = init_chat_model(
         settings.chat_model,
         api_key=settings.llm_api_key,
     )
+
     tools = [
         create_manage_memory_tool(
             namespace=(*MEMORY_NAMESPACE, "semantic"),
@@ -61,10 +83,11 @@ def build_agent(
             )
         )
     agent = create_agent(
-        model,
+        model=model,
         tools=tools,
         system_prompt=SYSTEM_PROMPT,
         checkpointer=checkpointer,
+        middleware=add_middlewares(settings),
         store=store,
     )
     return agent.with_config(recursion_limit=RECURSION_LIMIT)
