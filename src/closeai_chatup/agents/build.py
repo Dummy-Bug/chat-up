@@ -8,13 +8,15 @@ from langgraph.graph.state import CompiledStateGraph
 from langgraph.store.base import BaseStore
 from langmem import create_manage_memory_tool, create_search_memory_tool
 
+from closeai_chatup.agents.tools.e2b_tools import build_e2b_tools
+from closeai_chatup.agents.execution_route import ExecutionRouteMiddleware
 from closeai_chatup.agents.memory_schemas import MemoryType
 from closeai_chatup.configs import Settings
 from closeai_chatup.prompts import SYSTEM_PROMPT
 
-RECURSION_LIMIT: int = 10
+RECURSION_LIMIT: int = 25
 MEMORY_NAMESPACE: tuple[str, ...] = ("memories", "{langgraph_user_id}")
-SEARCH_TOOLS: list[tuple[MemoryType, str, str]] = [
+MEMORY_SEARCH_TOOLS: list[tuple[MemoryType, str, str]] = [
     (
         "semantic",
         "search_semantic_memory",
@@ -55,6 +57,13 @@ def add_middlewares(settings: Settings) -> list[AgentMiddleware]:
         )
         middlewares.append(summarization_middleware)
 
+    if settings.e2b_enabled:
+        decision_model = init_chat_model(
+            settings.chat_model,
+            api_key=settings.llm_api_key,
+        )
+        middlewares.append(ExecutionRouteMiddleware(decision_model))
+
     return middlewares
 
 
@@ -74,6 +83,7 @@ def build_agent(
         settings: Settings,
         checkpointer: BaseCheckpointSaver[Any],
         store: BaseStore,
+        sandbox_ids: dict[str, str],
 ) -> CompiledStateGraph:
     model = init_chat_model(
         settings.chat_model,
@@ -86,7 +96,7 @@ def build_agent(
             name="manage_semantic_memory",
         ),
     ]
-    for memory_type, tool_name, tool_instructions in SEARCH_TOOLS:
+    for memory_type, tool_name, tool_instructions in MEMORY_SEARCH_TOOLS:
         tools.append(
             create_search_memory_tool(
                 namespace=(*MEMORY_NAMESPACE, memory_type),
@@ -94,6 +104,8 @@ def build_agent(
                 instructions=tool_instructions,
             )
         )
+    if settings.e2b_enabled:
+        tools.extend(build_e2b_tools(settings, sandbox_ids))
     agent = create_agent(
         model=model,
         tools=tools,

@@ -4,6 +4,7 @@ from e2b_code_interpreter import Execution
 MAX_OUTPUT_CHARS: int = 8000
 E2B_TOOL_NAMES: list[str] = ["run_code", "write_file", "run_command"]
 
+
 def clip(text: str) -> str:
     if len(text) <= MAX_OUTPUT_CHARS:
         return text

@@ -35,6 +35,7 @@ def open_sandbox(settings: Settings, sandbox_ids: dict[str, str], thread_id: str
     sandbox_ids[thread_id] = sandbox.sandbox_id
     return sandbox
 
+
 def kill_sandboxes(settings: Settings, sandbox_ids: dict[str, str]) -> None:
     api_key: str = settings.e2b_api_key.get_secret_value()
     for sandbox_id in sandbox_ids.values():
@@ -48,7 +49,7 @@ def kill_sandboxes(settings: Settings, sandbox_ids: dict[str, str]) -> None:
 def build_e2b_tools(settings: Settings, sandbox_ids: dict[str, str]) -> list[BaseTool]:
     timeout: int = settings.e2b_execution_timeout_seconds
 
-    @tool(description="Run Python or JavaScript code in this thread's sandbox. Variables persist for the thread.")
+    @tool(description="Run Python or JavaScript code in this thread's sandbox. Variables stay in the sandbox for later calls in this thread.")
     def run_code(
             code: str,
             runtime: ToolRuntime,
@@ -67,8 +68,7 @@ def build_e2b_tools(settings: Settings, sandbox_ids: dict[str, str]) -> list[Bas
         sandbox.files.write(path, content)
         return f"Wrote {path} ({len(content)} characters)."
 
-    @tool(
-        description="Run a shell command in sandbox, such as compiling or running a file. Files persist for the thread.")
+    @tool(description="Run a shell command in this thread's sandbox, such as compiling or running a file. Files stay in the sandbox for later calls in this thread.")
     def run_command(command: str, runtime: ToolRuntime) -> str:
         sandbox: Sandbox = open_sandbox(settings, sandbox_ids, get_thread_id(runtime))
         try:
@@ -80,4 +80,3 @@ def build_e2b_tools(settings: Settings, sandbox_ids: dict[str, str]) -> list[Bas
         return format_command(result)
 
     return [run_code, write_file, run_command]
-

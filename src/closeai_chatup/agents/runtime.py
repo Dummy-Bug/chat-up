@@ -34,6 +34,7 @@ class AppRuntime:
     memory_runtime: MemoryRuntime
     agent: CompiledStateGraph
     manual_summarization: SummarizationMiddleware
+    sandbox_ids: dict[str, str]
 
     @classmethod
     def create_app_runtime(cls, settings: Settings) -> "AppRuntime":
@@ -47,9 +48,10 @@ class AppRuntime:
         checkpointer.setup()
         store = create_store(settings)
         memory_runtime = MemoryRuntime.create_memory_runtime(settings, store)
-        agent = build_agent(settings, checkpointer, store)
+        sandbox_ids: dict[str, str] = {}
+        agent = build_agent(settings, checkpointer, store, sandbox_ids)
         manual_summarization = build_manual_summarization_middleware(settings)
-        return cls(settings, checkpointer, store, memory_runtime, agent, manual_summarization)
+        return cls(settings, checkpointer, store, memory_runtime, agent, manual_summarization, sandbox_ids)
 
     def chat(self, user_id: str, thread_id: str, message: str) -> str:
         chat_config = build_chat_config(user_id, thread_id)
