@@ -30,6 +30,8 @@ class SSEEventType(StrEnum):
 
     COMPACTION = "compaction"
 
+    E2B_STATUS = "e2b_status"
+
 
 def _emit(event: dict[str, Any]) -> str:
     return f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
@@ -44,6 +46,21 @@ def _tool_args_to_str(args: Any) -> str:
         return json.dumps(args, ensure_ascii=False)
     except TypeError:
         return str(args)
+
+
+def _e2b_status_event(update: dict[str, Any]) -> dict[str, Any]:
+    if update["needs_execution"]:
+        language: str = update["source_language"]
+        return {
+            "type": SSEEventType.E2B_STATUS,
+            "enabled": True,
+            "message": f"Sandbox execution ({language})",
+        }
+    return {
+        "type": SSEEventType.E2B_STATUS,
+        "enabled": False,
+        "message": "No sandbox",
+    }
 
 
 def iter_chat_sse_events(
@@ -90,6 +107,10 @@ def iter_chat_sse_events(
             for update in data.values():
 
                 if not update:
+                    continue
+
+                if "needs_execution" in update:
+                    yield _emit(_e2b_status_event(update))
                     continue
 
                 messages: list[AnyMessage] = update.get("messages", [])

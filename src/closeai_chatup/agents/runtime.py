@@ -12,6 +12,7 @@ from psycopg import Connection
 from psycopg.rows import dict_row
 
 from closeai_chatup.agents.build import build_agent, build_manual_summarization_middleware
+from closeai_chatup.agents.tools.e2b_tools import kill_sandboxes
 from closeai_chatup.agents.memory_runtime import MemoryRuntime, create_store
 from closeai_chatup.agents.memory_schemas import MemoryType
 from closeai_chatup.agents.utils import (
@@ -99,6 +100,7 @@ class AppRuntime:
         return memories
 
     def close(self) -> None:
+        kill_sandboxes(self.settings, self.sandbox_ids)
         self.memory_runtime.shutdown()
         self.checkpointer.conn.close()
         self.store.conn.close()
